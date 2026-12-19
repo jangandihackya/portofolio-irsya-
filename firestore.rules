@@ -1,0 +1,242 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'jangandihackya99@gmail.com';
+    }
+
+    function isValidRoomId(roomId) {
+      return roomId is string
+        && roomId.size() >= 6
+        && roomId.size() <= 40
+        && roomId in [
+          'note:transisi-60fps',
+          'note:alur-clipforge',
+          'note:kasirloka-pos-stok',
+          'note:pola-phishing-qr',
+          'project:clipforge-ai',
+          'project:nusakala',
+          'project:aman-qr',
+          'project:kasirloka'
+        ];
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidTestimonial(data) {
+      return data.keys().hasAll(['authorId', 'name', 'role', 'project', 'rating', 'message', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'name', 'role', 'project', 'rating', 'message', 'createdAt'])
+        && isValidId(data.authorId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.role is string && data.role.size() >= 2 && data.role.size() <= 80
+        && data.project is string && data.project.size() >= 2 && data.project.size() <= 60
+        && data.project in ['ClipForge AI', 'Nusakala', 'Aman QR', 'KasirLoka', 'Pengembangan Web Lainnya', 'Other Web Development']
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCollabNote(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'authorRole', 'roomId', 'entryType', 'sectionAnchor', 'content', 'resolved', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'authorRole', 'roomId', 'entryType', 'sectionAnchor', 'content', 'resolved', 'createdAt'])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60
+        && data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 60
+        && isValidRoomId(data.roomId)
+        && data.entryType is string && data.entryType.size() >= 5 && data.entryType.size() <= 20
+        && data.entryType in ['insight', 'question', 'feedback']
+        && data.sectionAnchor is string && data.sectionAnchor.size() >= 2 && data.sectionAnchor.size() <= 60
+        && data.content is string && data.content.size() >= 5 && data.content.size() <= 500
+        && data.resolved is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCollabVote(data) {
+      return data.keys().hasAll(['entryId', 'roomId', 'authorId', 'createdAt'])
+        && data.keys().hasOnly(['entryId', 'roomId', 'authorId', 'createdAt'])
+        && isValidId(data.entryId)
+        && isValidRoomId(data.roomId)
+        && isValidId(data.authorId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCollabPresence(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'roomId', 'activeSection', 'joinedAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'roomId', 'activeSection', 'joinedAt'])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60
+        && isValidRoomId(data.roomId)
+        && data.activeSection is string && data.activeSection.size() >= 2 && data.activeSection.size() <= 60
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['senderName', 'senderContact', 'projectType', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['senderName', 'senderContact', 'projectType', 'message', 'status', 'createdAt'])
+        && data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 80
+        && data.senderContact is string && data.senderContact.size() >= 4 && data.senderContact.size() <= 120
+        && data.projectType is string && data.projectType.size() >= 2 && data.projectType.size() <= 60
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 1500
+        && data.status is string && data.status.size() >= 3 && data.status.size() <= 20
+        && data.status in ['new', 'replied', 'archived']
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Shared Public Testimonials (Non-PII fields only; bounded public read)
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId);
+
+      allow list: if request.query.limit != null && request.query.limit <= 25;
+
+      allow create: if isVerifiedUser()
+        && isValidId(testimonialId)
+        && isValidTestimonial(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(testimonialId)
+        && isValidTestimonial(incoming())
+        && (isAdmin() || existing().authorId == request.auth.uid)
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'project', 'rating', 'message']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(testimonialId)
+        && (isAdmin() || existing().authorId == request.auth.uid);
+    }
+
+    // 5. Real-Time Collaborative Annotations on Notes & Case Studies
+    match /collab_notes/{entryId} {
+      allow get: if isValidId(entryId);
+
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidCollabNote(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().resolved == false
+        && incoming().createdAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidCollabNote(incoming())
+        && (
+          isAdmin()
+          || (
+            existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'entryType', 'sectionAnchor', 'resolved'])
+          )
+        )
+        && incoming().authorId == existing().authorId
+        && incoming().roomId == existing().roomId
+        && incoming().authorName == existing().authorName
+        && incoming().authorRole == existing().authorRole
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(entryId)
+        && (isAdmin() || existing().authorId == request.auth.uid);
+    }
+
+    // 6. Real-Time Helpful Votes (Deterministic ID prevents duplicate votes)
+    match /collab_votes/{voteId} {
+      allow get: if isValidId(voteId);
+
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+
+      allow create: if isVerifiedUser()
+        && isValidId(voteId)
+        && isValidCollabVote(incoming())
+        && incoming().authorId == request.auth.uid
+        && voteId == (incoming().entryId + '_' + request.auth.uid)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/collab_notes/$(incoming().entryId));
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(voteId)
+        && (isAdmin() || existing().authorId == request.auth.uid);
+    }
+
+    // 7. Live Collaborator Presence on Open Notes / Case Studies
+    match /collab_presence/{presenceId} {
+      allow get: if isValidId(presenceId);
+
+      allow list: if request.query.limit != null && request.query.limit <= 20;
+
+      allow create: if isVerifiedUser()
+        && isValidId(presenceId)
+        && isValidCollabPresence(incoming())
+        && incoming().authorId == request.auth.uid
+        && presenceId == (incoming().roomId.split(':')[0] + '_' + incoming().roomId.split(':')[1] + '_' + request.auth.uid)
+        && incoming().joinedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(presenceId)
+        && isValidCollabPresence(incoming())
+        && incoming().authorId == request.auth.uid
+        && existing().authorId == request.auth.uid
+        && incoming().roomId == existing().roomId
+        && incoming().joinedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'activeSection', 'joinedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(presenceId)
+        && (isAdmin() || existing().authorId == request.auth.uid);
+    }
+
+    // 8. Private Client Inquiries (Public validated create; Admin-only read/manage)
+    match /inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+
+      allow list: if isAdmin() && request.query.limit != null && request.query.limit <= 50;
+
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().senderName == existing().senderName
+        && incoming().senderContact == existing().senderContact
+        && incoming().projectType == existing().projectType
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+  }
+}

@@ -1,0 +1,342 @@
+{
+  "entities": {
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Public client or collaborator testimonial submitted by a verified Google user (strictly non-PII fields only).",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the review author.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the reviewer.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "description": "Reviewer role or organization.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "project": {
+          "type": "string",
+          "description": "Portfolio project referenced by the review.",
+          "enum": [
+            "ClipForge AI",
+            "Nusakala",
+            "Aman QR",
+            "KasirLoka",
+            "Pengembangan Web Lainnya",
+            "Other Web Development"
+          ],
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "rating": {
+          "type": "number",
+          "description": "Star rating from 1 to 5."
+        },
+        "message": {
+          "type": "string",
+          "description": "Testimonial review message.",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the testimonial was created."
+        }
+      },
+      "required": [
+        "authorId",
+        "name",
+        "role",
+        "project",
+        "rating",
+        "message",
+        "createdAt"
+      ]
+    },
+    "CollabNote": {
+      "title": "CollabNote",
+      "description": "Real-time collaborative annotation, technical insight, or question anchored to a technical note or case study.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the collaborator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name of the collaborator.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "authorRole": {
+          "type": "string",
+          "description": "Role or specialty of the collaborator.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Target technical note or case study room identifier.",
+          "enum": [
+            "note:transisi-60fps",
+            "note:alur-clipforge",
+            "note:kasirloka-pos-stok",
+            "note:pola-phishing-qr",
+            "project:clipforge-ai",
+            "project:nusakala",
+            "project:aman-qr",
+            "project:kasirloka"
+          ],
+          "minLength": 6,
+          "maxLength": 40
+        },
+        "entryType": {
+          "type": "string",
+          "description": "Classification of the collaborative annotation.",
+          "enum": [
+            "insight",
+            "question",
+            "feedback"
+          ],
+          "minLength": 5,
+          "maxLength": 20
+        },
+        "sectionAnchor": {
+          "type": "string",
+          "description": "Section or paragraph label where the annotation applies.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "content": {
+          "type": "string",
+          "description": "Collaborative annotation text.",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "resolved": {
+          "type": "boolean",
+          "description": "Whether the question or feedback item has been resolved."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the annotation was created."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorRole",
+        "roomId",
+        "entryType",
+        "sectionAnchor",
+        "content",
+        "resolved",
+        "createdAt"
+      ]
+    },
+    "CollabVote": {
+      "title": "CollabVote",
+      "description": "Deterministic one-vote-per-user helpful endorsement on a collaborative annotation.",
+      "type": "object",
+      "properties": {
+        "entryId": {
+          "type": "string",
+          "description": "Target CollabNote document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Room identifier matching the parent CollabNote.",
+          "enum": [
+            "note:transisi-60fps",
+            "note:alur-clipforge",
+            "note:kasirloka-pos-stok",
+            "note:pola-phishing-qr",
+            "project:clipforge-ai",
+            "project:nusakala",
+            "project:aman-qr",
+            "project:kasirloka"
+          ],
+          "minLength": 6,
+          "maxLength": 40
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the voter.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the vote was cast."
+        }
+      },
+      "required": [
+        "entryId",
+        "roomId",
+        "authorId",
+        "createdAt"
+      ]
+    },
+    "CollabPresence": {
+      "title": "CollabPresence",
+      "description": "Active collaborator presence record while viewing a technical note or case study.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the active collaborator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name of the active collaborator.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Room identifier currently open.",
+          "enum": [
+            "note:transisi-60fps",
+            "note:alur-clipforge",
+            "note:kasirloka-pos-stok",
+            "note:pola-phishing-qr",
+            "project:clipforge-ai",
+            "project:nusakala",
+            "project:aman-qr",
+            "project:kasirloka"
+          ],
+          "minLength": 6,
+          "maxLength": 40
+        },
+        "activeSection": {
+          "type": "string",
+          "description": "Currently focused tab or section label.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest room join or tab focus update."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "roomId",
+        "activeSection",
+        "joinedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Private client contact inquiry submitted via the portfolio contact form (readable only by portfolio admin).",
+      "type": "object",
+      "properties": {
+        "senderName": {
+          "type": "string",
+          "description": "Name of the prospective client or recruiter.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "senderContact": {
+          "type": "string",
+          "description": "Reply email or WhatsApp contact provided by the sender.",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "projectType": {
+          "type": "string",
+          "description": "Requested project category.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "description": "Client project inquiry or brief.",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "description": "Admin workflow status for the inquiry.",
+          "enum": [
+            "new",
+            "replied",
+            "archived"
+          ],
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the inquiry was submitted."
+        }
+      },
+      "required": [
+        "senderName",
+        "senderContact",
+        "projectType",
+        "message",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/testimonials/{testimonialId}": {
+      "schema": {
+        "$ref": "#/entities/Testimonial"
+      },
+      "description": "Shared public collection of client and collaborator testimonials."
+    },
+    "/collab_notes/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/CollabNote"
+      },
+      "description": "Real-time collaborative annotations on engineering notes and case studies."
+    },
+    "/collab_votes/{voteId}": {
+      "schema": {
+        "$ref": "#/entities/CollabVote"
+      },
+      "description": "Deterministic helpful votes keyed as {entryId}_{authorId} for collaborative annotations."
+    },
+    "/collab_presence/{presenceId}": {
+      "schema": {
+        "$ref": "#/entities/CollabPresence"
+      },
+      "description": "Live collaborator presence records scoped by room and user."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/Inquiry"
+      },
+      "description": "Private client inquiry inbox readable and manageable only by the verified portfolio admin."
+    }
+  }
+}
